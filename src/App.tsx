@@ -1,68 +1,98 @@
 import { useEffect, useState } from "react";
-import reactLogo from "./assets/react.svg";
-import viteLogo from "/vite.svg";
 import "./App.css";
+import ProductsView from "./Products/ProductsView";
+import LoginPage from "./Authentication/LoginPage";
+import { authFetch } from "./api";
+import { clearToken, isAuthenticated, setToken } from "./auth";
+import NavigationBar from "./NavigationBar";
+
+interface User {
+  userId: string;
+  firstName: string;
+}
 
 function App() {
-  const [count, setCount] = useState(0);
   const [users, setUsers] = useState<User[]>([]);
+  const [apiHasErrors, setApiHasErrors] = useState(false);
+  const [authenticated, setAuthenticated] = useState(false);
 
-  interface User {
-    id: number;
-    firstName: string;
-  }
-
-  const apiUrl = "https://localhost:7151/api/users";
-
-  async function loadUsers() {
-    const response = await fetch(apiUrl);
-    if (!response.ok) throw new Error("Failed to load users");
-    const data = await response.json();
-    console.log(data);
-    return data;
-  }
+  const apiUrl = "https://localhost:7000/api/users";
 
   useEffect(() => {
-    async function FetchData() {
+    setAuthenticated(isAuthenticated());
+  }, []);
+
+  useEffect(() => {
+    if (!authenticated) {
+      setUsers([]);
+      return;
+    }
+
+    async function loadUsers() {
+      setApiHasErrors(false);
       try {
-        const users = await loadUsers();
-        setUsers(users);
+        const response = await authFetch(apiUrl);
+
+        if (response.status === 401) {
+          clearToken();
+          setAuthenticated(false);
+          setUsers([]);
+          return;
+        }
+
+        if (response.status === 403) {
+          setApiHasErrors(true);
+          return;
+        }
+
+        if (!response.ok) {
+          setApiHasErrors(true);
+          return;
+        }
+
+        const data = await response.json();
+        console.log(data);
+        setUsers(data);
+
       } catch (error) {
         console.error("Error fetching users:", error);
-        return;
+        setApiHasErrors(true);
       }
     }
-    FetchData();
-  }, []);
+
+    loadUsers();
+  }, [authenticated]);
+
+
+  function handleLoginSuccess(token: string) {
+    setToken(token);
+    setAuthenticated(true);
+  }
+
+  function handleLogout() {
+    clearToken();
+    setAuthenticated(false);
+    setUsers([]);
+  }
+
+  if (!authenticated) {
+    return <LoginPage onLoginSuccess={handleLoginSuccess} />;
+  }
 
   return (
     <>
+      <NavigationBar onLogout={handleLogout} />
+
+      {apiHasErrors && <p>API has errors.</p>}
+
       <ul>
-        {users.map((u) => (
-          <li key={u.id}>{u.firstName}</li>
+        {users.map((user) => (
+          <li key={user.userId}>{user.firstName}</li>
         ))}
       </ul>
 
-      <div>
-        <a href="https://vite.dev" target="_blank">
-          <img src={viteLogo} className="logo" alt="Vite logo" />
-        </a>
-        <a href="https://react.dev" target="_blank">
-          <img src={reactLogo} className="logo react" alt="React logo" />
-        </a>
-      </div>
-      <h1>Vite + React</h1>
-      <div className="card">
-        <button onClick={() => setCount((count) => count + 1)}>
-          count is {count}
-        </button>
-        <p>
-          Edit <code>src/App.tsx</code> and save to test HMR
-        </p>
-      </div>
-      <p className="read-the-docs">
-        Click on the Vite and React logos to learn more
-      </p>
+      <ProductsView />
+      <br />
     </>
   );
 }
