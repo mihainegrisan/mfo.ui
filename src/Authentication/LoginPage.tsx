@@ -1,8 +1,9 @@
 import { useState } from "react";
 import * as React from "react";
+import {USER_SERVICE_URLS} from "../Utils/urls.ts";
 
 interface LoginPageProps {
-  onLoginSuccess: (token: string) => void;
+  onLoginSuccess: (accessToken: string, refreshToken: string) => void;
 }
 
 function LoginPage({ onLoginSuccess }: LoginPageProps) {
@@ -17,7 +18,7 @@ function LoginPage({ onLoginSuccess }: LoginPageProps) {
     setIsLoading(true);
 
     try {
-      const response = await fetch("https://localhost:7000/api/authentication/authenticate", {
+      const response = await fetch(USER_SERVICE_URLS.AUTHENTICATION.LOGIN, {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
@@ -39,7 +40,7 @@ function LoginPage({ onLoginSuccess }: LoginPageProps) {
       //   setHasError(true);
       // }
 
-      onLoginSuccess(data.accessToken);
+      onLoginSuccess(data.accessToken, data.refreshToken);
     } catch (error) {
       console.error("Login error:", error);
       setHasError(true);

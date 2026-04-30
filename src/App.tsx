@@ -1,99 +1,55 @@
-import { useEffect, useState } from "react";
+import { Routes, Route, Outlet, useNavigate } from "react-router-dom";
 import "./App.css";
-import ProductsView from "./Products/ProductsView";
 import LoginPage from "./Authentication/LoginPage";
-import { authFetch } from "./api";
-import { clearToken, isAuthenticated, setToken } from "./auth";
 import NavigationBar from "./NavigationBar";
-
-interface User {
-  userId: string;
-  firstName: string;
-}
+import ProductsView from "./Products/ProductsView";
+import { useAuth } from "./context/useAuth";
+import { ProtectedRoute, RedirectToLogin } from "./routes";
+import HomePage from "./pages/HomePage.tsx";
+import UsersPage from "./pages/UsersPage.tsx";
 
 function App() {
-  const [users, setUsers] = useState<User[]>([]);
-  const [apiHasErrors, setApiHasErrors] = useState(false);
-  const [authenticated, setAuthenticated] = useState(false);
+  const { login, logout } = useAuth();
+  const navigate = useNavigate();
 
-  const apiUrl = "https://localhost:7000/api/users";
-
-  useEffect(() => {
-    setAuthenticated(isAuthenticated());
-  }, []);
-
-  useEffect(() => {
-    if (!authenticated) {
-      setUsers([]);
-      return;
-    }
-
-    async function loadUsers() {
-      setApiHasErrors(false);
-      try {
-        const response = await authFetch(apiUrl);
-
-        if (response.status === 401) {
-          clearToken();
-          setAuthenticated(false);
-          setUsers([]);
-          return;
-        }
-
-        if (response.status === 403) {
-          setApiHasErrors(true);
-          return;
-        }
-
-        if (!response.ok) {
-          setApiHasErrors(true);
-          return;
-        }
-
-        const data = await response.json();
-        console.log(data);
-        setUsers(data);
-
-      } catch (error) {
-        console.error("Error fetching users:", error);
-        setApiHasErrors(true);
-      }
-    }
-
-    loadUsers();
-  }, [authenticated]);
-
-
-  function handleLoginSuccess(token: string) {
-    setToken(token);
-    setAuthenticated(true);
+  function handleLoginSuccess(accessToken: string, refreshToken: string) {
+    login(accessToken, refreshToken);
+    navigate("/");
   }
 
   function handleLogout() {
-    clearToken();
-    setAuthenticated(false);
-    setUsers([]);
-  }
-
-  if (!authenticated) {
-    return <LoginPage onLoginSuccess={handleLoginSuccess} />;
+    logout();
+    navigate("/login");
   }
 
   return (
-    <>
-      <NavigationBar onLogout={handleLogout} />
+    <Routes>
+      {/* Layout route: NavigationBar always visible */}
+      <Route
+        element={
+          <>
+            <NavigationBar onLogout={handleLogout} />
+            <Outlet />
+          </>
+        }
+      >
+        {/* Public routes */}
+        <Route path="/" element={<HomePage />} />
+        <Route
+          path="/login"
+          element={<LoginPage onLoginSuccess={handleLoginSuccess} />}
+        />
 
-      {apiHasErrors && <p>API has errors.</p>}
+        {/* Protected routes */}
+        <Route element={<ProtectedRoute />}>
+          <Route path="/users" element={<UsersPage />} />
+          <Route path="/products" element={<ProductsView />} />
+        </Route>
 
-      <ul>
-        {users.map((user) => (
-          <li key={user.userId}>{user.firstName}</li>
-        ))}
-      </ul>
-
-      <ProductsView />
-      <br />
-    </>
+        {/* Fallback for unmatched routes */}
+        <Route path="*" element={<RedirectToLogin />} />
+      </Route>
+    </Routes>
   );
 }
 

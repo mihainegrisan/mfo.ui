@@ -1,30 +1,52 @@
+import { Link } from "react-router-dom";
+import { useAuth } from "./context/useAuth";
 
 interface NavigationBarProps {
   onLogout: () => void;
 }
 
-function NavigationBar({ onLogout }: NavigationBarProps){
+function NavigationBar({ onLogout }: NavigationBarProps) {
+  const { isAuthenticated } = useAuth();
 
   return (
     <nav className="navbar navbar-expand-lg bg-body-tertiary">
       <div className="container-fluid">
-        <a className="navbar-brand" href="#">Ecommerce</a>
-        <button className="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNavAltMarkup"
-                aria-controls="navbarNavAltMarkup" aria-expanded="false" aria-label="Toggle navigation">
+        <Link className="navbar-brand" to="/">
+          Ecommerce
+        </Link>
+        <button
+          className="navbar-toggler"
+          type="button"
+          data-bs-toggle="collapse"
+          data-bs-target="#navbarNavAltMarkup"
+          aria-controls="navbarNavAltMarkup"
+          aria-expanded="false"
+          aria-label="Toggle navigation"
+        >
           <span className="navbar-toggler-icon"></span>
         </button>
         <div className="collapse navbar-collapse" id="navbarNavAltMarkup">
           <div className="navbar-nav">
-            <a className="nav-link active" aria-current="page" href="#">Home</a>
-            <a className="nav-link disabled" href="#">Features</a>
-            <a className="nav-link" onClick={onLogout} href="#">Logout</a>
+            <Link className="nav-link" to="/">
+              Home
+            </Link>
+            <Link className="nav-link" to="/products">
+              Products
+            </Link>
+            {isAuthenticated ? (
+              <button className="nav-link btn btn-link" onClick={onLogout}>
+                Logout
+              </button>
+            ) : (
+              <Link className="nav-link" to="/login">
+                Login
+              </Link>
+            )}
           </div>
         </div>
-
-        <button onClick={onLogout}>Logout</button>
       </div>
     </nav>
-  )
+  );
 }
 
 export default NavigationBar;
